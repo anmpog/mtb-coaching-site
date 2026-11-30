@@ -2,6 +2,7 @@
 // https://piccalil.li/blog/build-a-fully-responsive-progressively-enhanced-burger-menu/
 // Adapted for my specific use case.
 
+import detectClickOutside from './detect-click-outside.js'
 import getFocusableElements from './get-focusable-elements.js'
 
 class BurgerMenu extends HTMLElement {
@@ -122,6 +123,22 @@ class BurgerMenu extends HTMLElement {
           }
         },
         { signal: this.#controller.signal },
+      )
+
+      // Click outside logic
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (
+            !detectClickOutside(event, this) &&
+            this.state.status === 'open'
+          ) {
+            this.state.status = 'closed'
+          }
+        },
+        {
+          signal: this.#controller.signal,
+        },
       )
 
       return
