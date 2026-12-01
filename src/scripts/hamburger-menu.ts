@@ -6,11 +6,8 @@ import detectClickOutside from './detect-click-outside.js'
 import getFocusableElements from './get-focusable-elements.js'
 
 class BurgerMenu extends HTMLElement {
-  #controller = new AbortController()
-
-  _debug() {
-    this.#controller.abort()
-  }
+  #controller!: AbortController
+  #initialMarkup: string | undefined
 
   constructor() {
     super()
@@ -28,7 +25,7 @@ class BurgerMenu extends HTMLElement {
 
           // Try/Catch?
           if (oldValue !== value) {
-            this.processStateChange()
+            this.synchronizeDOM()
           }
 
           return true
@@ -42,21 +39,30 @@ class BurgerMenu extends HTMLElement {
   }
 
   connectedCallback() {
-    this.initialMarkup = this.innerHTML
     // js-enabled class is used for children to adapt enhanced presentation
     this.classList.add('js-enabled')
+
+    // Create controller when element is attached to DOM
+    this.#controller = new AbortController()
+
+    if (this.#initialMarkup === undefined) {
+      this.#initialMarkup = this.innerHTML
+    }
 
     // Media query listener to work in concert with CSS media queries
     this.mediaQueryListener = window.matchMedia(
       `(max-width: ${this.breakpoint}px)`,
     )
+
+    // Render markup
     this.render()
 
     const updateEnabledState = () => {
       // If viewport width does not fulfill media query and menu is open,
       // close menu
-      if (this.state.enabled && this.state.status === 'open') {
+      if (this.state.enabled === true && this.state.status === 'open') {
         this.state.status = 'closed'
+        this.state.enabled = this.mediaQueryListener.matches
       }
       this.state.enabled = this.mediaQueryListener.matches
     }
@@ -71,8 +77,9 @@ class BurgerMenu extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this.classList.remove('js-enabled')
     this.#controller.abort()
+    this.classList.remove('js-enabled')
+    this.state.status = 'closed'
   }
 
   render() {
@@ -82,7 +89,7 @@ class BurgerMenu extends HTMLElement {
           <span class="burger-menu__bar" aria-hidden="true"></span>
         </button>
         <div class="burger-menu__panel" data-element="burger-menu-panel">
-          ${this.initialMarkup} 
+          ${this.#initialMarkup} 
         </div>
       </div>
     `
@@ -95,12 +102,17 @@ class BurgerMenu extends HTMLElement {
   }
 
   postRender() {
+    // After markup is in DOM, get references to elements to operate the menu
     this.trigger = this.querySelector('[data-element="burger-menu-trigger"]')
     this.panel = this.querySelector('[data-element="burger-menu-panel"]')
     this.root = this.querySelector('[data-element="burger-root"]')
     this.focusableElements = getFocusableElements(this)
 
     if (this.trigger && this.panel) {
+      // Invoke process state change after we are sure we have DOM elements to
+      // synchronize with state.
+      this.synchronizeDOM()
+
       this.trigger.addEventListener(
         'click',
         (event) => {
@@ -119,7 +131,7 @@ class BurgerMenu extends HTMLElement {
             !this.contains(document.activeElement) &&
             this.state.status === 'open'
           ) {
-            this.toggle()
+            this.state.status = 'closed'
           }
         },
         { signal: this.#controller.signal },
@@ -144,10 +156,12 @@ class BurgerMenu extends HTMLElement {
       return
     }
 
-    this.innerHTML = this.initialMarkup
+    this.innerHTML = this.#initialMarkup
   }
 
-  processStateChange() {
+  synchronizeDOM() {
+    // Proxy setter, postRender fire this function, which synchronizes element
+    // attributes with state of element.
     this.root.setAttribute('status', this.state.status)
     this.root.setAttribute('enabled', this.state.enabled ? 'true' : 'false')
 

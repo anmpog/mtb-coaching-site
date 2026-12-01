@@ -590,7 +590,7 @@ component and provides the general layout of the enhanced component. The
 styling herein is aimed at positioning the menu at the top of the viewport,
 and animating the menu's "open" and "closed" states.
 
-To visually represent the state of the `<burger-menu>`, CSS responds to the
+To visually represent the state of the `<hamburger-menu>`, CSS responds to the
 state created by the custom element. At the component level, state is
 represented as:
 
@@ -627,14 +627,14 @@ The core structure of the menu is straightforward:
 </div>
 ```
 
-When state changes in response to a user interaction, the menu's attributes are
-changed to respond to the state change. The `root` of the menu has the
+When state changes in response to a user interaction, the menu's DOM attributes
+are updated to respond to the state change. The `root` of the menu has the
 attributes `status` and `enabled` which mirror the state object depicted
 above. Additionally, relevant `aria-` attributes are updated:
 
 ```js
 //...
-  processStateChange() {
+  synchronizeDOM() {
     this.root.setAttribute('status', this.state.status)
     this.root.setAttribute('enabled', this.state.enabled ? 'true' : 'false')
 
@@ -721,9 +721,9 @@ menu is enabled. At viewport dimensions above this value, the hamburger menu is
 disabled and a more traditional row of links is displayed.
 
 The `<ResponsiveNavigation />` component (which is responsible for rendering
-the `<hamburger-menu>`), a default value supplied to the `data-breakpoint`
+the `<hamburger-menu>`), supplies a default value to the `data-breakpoint`
 attribute is set to `'640'`, which corresponds to the Tailwind 3 `screens.sm`
-breakpoint. The [full theme](https://github.com/tailwindlabs/tailwindcss/blob/v3/stubs/config.full.js) documents default values.
+breakpoint. The [full Tailwind 3 theme](https://github.com/tailwindlabs/tailwindcss/blob/v3/stubs/config.full.js) documents default values.
 
 In the `hamburger-menu.ts` script, a fallback value of `9999` is supplied by
 the `breakpoint` getter, which makes the breakpoint value available to the
