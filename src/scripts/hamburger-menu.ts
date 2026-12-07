@@ -8,11 +8,12 @@ import getFocusableElements from './get-focusable-elements.js'
 class BurgerMenu extends HTMLElement {
   #controller!: AbortController
   #initialMarkup: string | undefined
+  #state = null
 
   constructor() {
     super()
 
-    this.state = new Proxy(
+    this.#state = new Proxy(
       {
         status: 'closed',
         enabled: false,
@@ -60,11 +61,11 @@ class BurgerMenu extends HTMLElement {
     const updateEnabledState = () => {
       // If viewport width does not fulfill media query and menu is open,
       // close menu
-      if (this.state.enabled === true && this.state.status === 'open') {
-        this.state.status = 'closed'
-        this.state.enabled = this.mediaQueryListener.matches
+      if (this.#state.enabled === true && this.#state.status === 'open') {
+        this.#state.status = 'closed'
+        this.#state.enabled = this.mediaQueryListener.matches
       }
-      this.state.enabled = this.mediaQueryListener.matches
+      this.#state.enabled = this.mediaQueryListener.matches
     }
 
     // setting initial enabled state based on media query constraints
@@ -79,7 +80,7 @@ class BurgerMenu extends HTMLElement {
   disconnectedCallback() {
     this.#controller.abort()
     this.classList.remove('js-enabled')
-    this.state.status = 'closed'
+    this.#state.status = 'closed'
   }
 
   render() {
@@ -92,13 +93,14 @@ class BurgerMenu extends HTMLElement {
           ${this.#initialMarkup} 
         </div>
       </div>
+      <div class="burger-menu__backdrop"></div>
     `
 
     this.postRender()
   }
 
-  toggle() {
-    this.state.status = this.state.status === 'closed' ? 'open' : 'closed'
+  toggleMenuStatus() {
+    this.#state.status = this.#state.status === 'closed' ? 'open' : 'closed'
   }
 
   postRender() {
@@ -117,7 +119,7 @@ class BurgerMenu extends HTMLElement {
         'click',
         (event) => {
           event.preventDefault()
-          this.toggle()
+          this.toggleMenuStatus()
         },
         {
           signal: this.#controller.signal,
@@ -129,23 +131,23 @@ class BurgerMenu extends HTMLElement {
         () => {
           if (
             !this.contains(document.activeElement) &&
-            this.state.status === 'open'
+            this.#state.status === 'open'
           ) {
-            this.state.status = 'closed'
+            this.#state.status = 'closed'
           }
         },
         { signal: this.#controller.signal },
       )
 
-      // Click outside logic
+      // // Click outside logic
       document.addEventListener(
         'click',
         (event) => {
           if (
-            !detectClickOutside(event, this) &&
-            this.state.status === 'open'
+            !detectClickOutside(event, this.root) &&
+            this.#state.status === 'open'
           ) {
-            this.state.status = 'closed'
+            this.#state.status = 'closed'
           }
         },
         {
@@ -162,19 +164,21 @@ class BurgerMenu extends HTMLElement {
   synchronizeDOM() {
     // Proxy setter, postRender fire this function, which synchronizes element
     // attributes with state of element.
-    this.root.setAttribute('status', this.state.status)
-    this.root.setAttribute('enabled', this.state.enabled ? 'true' : 'false')
+    this.root.setAttribute('status', this.#state.status)
+    this.root.setAttribute('enabled', this.#state.enabled ? 'true' : 'false')
 
     this.manageFocus()
 
-    switch (this.state.status) {
+    switch (this.#state.status) {
       case 'closed':
         this.trigger.setAttribute('aria-expanded', 'false')
         this.trigger.setAttribute('aria-label', 'Open menu')
+        document.body.classList.remove('block-scroll')
         break
       case 'open':
         this.trigger.setAttribute('aria-expanded', 'true')
         this.trigger.setAttribute('aria-label', 'Close menu')
+        document.body.classList.add('block-scroll')
         break
     }
   }
@@ -182,7 +186,7 @@ class BurgerMenu extends HTMLElement {
   manageFocus() {
     const focusableElements = [...this.focusableElements]
     // If NOT ENABLED, remove tabindex
-    if (!this.state.enabled) {
+    if (!this.#state.enabled) {
       this.focusableElements.forEach((element) =>
         element.removeAttribute('tabindex'),
       )
@@ -190,7 +194,7 @@ class BurgerMenu extends HTMLElement {
     }
 
     // Switch cases open/closed
-    switch (this.state.status) {
+    switch (this.#state.status) {
       case 'open':
         focusableElements.forEach((element) =>
           element.removeAttribute('tabindex'),

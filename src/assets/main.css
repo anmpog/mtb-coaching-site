@@ -242,10 +242,8 @@
 
 /* This class is applied to the <body> when nav menu is open */
 .block-scroll {
-  position: relative;
-  height: 100vh;
-  overflow-y: hidden;
-  touch-action: none;
+  position: fixed;
+  overflow: hidden;
 }
 
 .flow-content * + * {

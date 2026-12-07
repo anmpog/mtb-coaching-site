@@ -43,7 +43,7 @@
   width: 2rem;
   height: 2rem; /* Nice big tap target */
   position: relative;
-  z-index: 1;
+  z-index: 2;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -51,6 +51,7 @@
 
 .burger-menu[enabled='true'] .burger-menu__panel {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 0;
   padding: 5rem 1.5rem 2rem 1.5rem;
@@ -68,6 +69,20 @@
   min-height: 75vh;
   background-color: white;
   display: flex;
+}
+
+.burger-menu[enabled='true'][status='closed'] ~ .burger-menu__backdrop {
+  opacity: 0;
+}
+
+.burger-menu[enabled='true'][status='open'] ~ .burger-menu__backdrop {
+  position: fixed;
+  inset: 0;
+  backdrop-filter: blur(6px);
+  opacity: 1;
+  z-index: 0;
+  background: rgba(0, 0, 0, 0.3);
+  transition: opacity 400ms ease;
 }
 
 .burger-menu[enabled='true'][status='closed'] .burger-menu__panel > * {
