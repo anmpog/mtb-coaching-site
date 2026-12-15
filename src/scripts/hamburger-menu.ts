@@ -203,28 +203,34 @@ class BurgerMenu extends HTMLElement {
   // Public Methods
   // **
   connectedCallback() {
-    this.classList.add('js-enabled')
-
     this.#controller = new AbortController()
 
-    if (this.#initialMarkup === undefined) {
-      this.#initialMarkup = this.innerHTML
+    try {
+      this.classList.add('js-enabled')
+      if (this.#initialMarkup === undefined) {
+        this.#initialMarkup = this.innerHTML
+      }
+
+      this.#mediaQueryListener = window.matchMedia(
+        `(max-width: ${this.breakpoint}px)`,
+      )
+
+      this.#render()
+      this.#updateEnabledState()
+
+      this.#mediaQueryListener.addEventListener(
+        'change',
+        this.#updateEnabledState,
+        {
+          signal: this.#controller.signal,
+        },
+      )
+    } catch (error) {
+      this.#controller.abort()
+      this.classList.remove('js-enabled')
+      this.innerHTML = this.#initialMarkup ? this.#initialMarkup : ''
+      throw error
     }
-
-    this.#mediaQueryListener = window.matchMedia(
-      `(max-width: ${this.breakpoint}px)`,
-    )
-
-    this.#render()
-    this.#updateEnabledState()
-
-    this.#mediaQueryListener.addEventListener(
-      'change',
-      this.#updateEnabledState,
-      {
-        signal: this.#controller.signal,
-      },
-    )
   }
 
   disconnectedCallback() {
