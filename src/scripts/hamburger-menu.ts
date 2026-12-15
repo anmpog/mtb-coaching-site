@@ -3,30 +3,64 @@
 // Adapted for my specific use case.
 
 import detectClickOutside from './detect-click-outside.js'
-import getFocusableElements from './get-focusable-elements.js'
+
+interface MenuState {
+  status: 'closed' | 'open'
+  enabled: boolean
+}
+
+function getRequiredElement<T extends HTMLElement>(
+  parent: ParentNode,
+  selector: string,
+): T {
+  const element = parent.querySelector<T>(selector)
+
+  if (!element) {
+    throw new Error(`Required element not found: ${selector}`)
+  }
+
+  return element
+}
 
 class BurgerMenu extends HTMLElement {
   #controller!: AbortController
+  #state: MenuState
+  #mediaQueryListener!: MediaQueryList
+
   #initialMarkup: string | undefined
-  #state = null
+  #trigger!: HTMLButtonElement
+  #root!: HTMLDivElement
+  #panel!: HTMLDivElement
 
   constructor() {
     super()
 
-    this.#state = new Proxy(
+    this.#state = new Proxy<MenuState>(
       {
         status: 'closed',
         enabled: false,
       },
       {
-        set: (state, key, value) => {
+        // This function evaluates change to state[key] and invokes the
+        // synchronizeDOM function if incoming state[key] is different than
+        // existing value
+        set: <K extends keyof MenuState>(
+          state: MenuState,
+          key: K,
+          value: MenuState[K],
+        ): boolean => {
           const oldValue = state[key]
 
           state[key] = value
 
+          // Force menu state closed if menu becomes disabled
+          if (key === 'enabled' && value === false) {
+            state.status = 'closed'
+          }
+
           // Try/Catch?
           if (oldValue !== value) {
-            this.synchronizeDOM()
+            this.#synchronizeDOM()
           }
 
           return true
@@ -35,55 +69,24 @@ class BurgerMenu extends HTMLElement {
     )
   }
 
-  get breakpoint() {
-    return parseInt(this.getAttribute('data-breakpoint') || 9999, 10)
-  }
+  get breakpoint(): number {
+    const breakpointValue = this.getAttribute('data-breakpoint')
 
-  connectedCallback() {
-    // js-enabled class is used for children to adapt enhanced presentation
-    this.classList.add('js-enabled')
-
-    // Create controller when element is attached to DOM
-    this.#controller = new AbortController()
-
-    if (this.#initialMarkup === undefined) {
-      this.#initialMarkup = this.innerHTML
+    if (breakpointValue === null) {
+      return parseInt('9999', 10)
+    } else {
+      return parseInt(breakpointValue, 10)
     }
-
-    // Media query listener to work in concert with CSS media queries
-    this.mediaQueryListener = window.matchMedia(
-      `(max-width: ${this.breakpoint}px)`,
-    )
-
-    // Render markup
-    this.render()
-
-    const updateEnabledState = () => {
-      // If viewport width does not fulfill media query and menu is open,
-      // close menu
-      if (this.#state.enabled === true && this.#state.status === 'open') {
-        this.#state.status = 'closed'
-        this.#state.enabled = this.mediaQueryListener.matches
-      }
-      this.#state.enabled = this.mediaQueryListener.matches
-    }
-
-    // setting initial enabled state based on media query constraints
-    updateEnabledState()
-
-    // Listen for media query changes that would disable menu
-    this.mediaQueryListener.addEventListener('change', updateEnabledState, {
-      signal: this.#controller.signal,
-    })
   }
 
-  disconnectedCallback() {
-    this.#controller.abort()
-    this.classList.remove('js-enabled')
-    this.#state.status = 'closed'
+  // **
+  // Private Methods
+  // **
+  #updateEnabledState = () => {
+    this.#state.enabled = this.#mediaQueryListener.matches
   }
 
-  render() {
+  #render() {
     this.innerHTML = `
       <div class="burger-menu" data-element="burger-root">
         <button class="burger-menu__trigger" data-element="burger-menu-trigger" type="button" aria-label="Open menu">
@@ -96,119 +99,143 @@ class BurgerMenu extends HTMLElement {
       <div class="burger-menu__backdrop"></div>
     `
 
-    this.postRender()
+    this.#postRender()
   }
 
-  toggleMenuStatus() {
-    this.#state.status = this.#state.status === 'closed' ? 'open' : 'closed'
-  }
-
-  postRender() {
+  #postRender() {
     // After markup is in DOM, get references to elements to operate the menu
-    this.trigger = this.querySelector('[data-element="burger-menu-trigger"]')
-    this.panel = this.querySelector('[data-element="burger-menu-panel"]')
-    this.root = this.querySelector('[data-element="burger-root"]')
-    this.focusableElements = getFocusableElements(this)
+    this.#trigger = getRequiredElement<HTMLButtonElement>(
+      this,
+      '[data-element="burger-menu-trigger"]',
+    )
 
-    if (this.trigger && this.panel) {
-      // Invoke process state change after we are sure we have DOM elements to
-      // synchronize with state.
-      this.synchronizeDOM()
+    this.#panel = getRequiredElement<HTMLDivElement>(
+      this,
+      '[data-element="burger-menu-panel"]',
+    )
 
-      this.trigger.addEventListener(
-        'click',
-        (event) => {
-          event.preventDefault()
-          this.toggleMenuStatus()
-        },
-        {
-          signal: this.#controller.signal,
-        },
-      )
+    this.#root = getRequiredElement<HTMLDivElement>(
+      this,
+      '[data-element="burger-root"]',
+    )
 
-      document.addEventListener(
-        'focusin',
-        () => {
-          if (
-            !this.contains(document.activeElement) &&
-            this.#state.status === 'open'
-          ) {
-            this.#state.status = 'closed'
-          }
-        },
-        { signal: this.#controller.signal },
-      )
+    // Invoke process state change after we are sure we have DOM elements to
+    // synchronize with state.
+    this.#synchronizeDOM()
 
-      // // Click outside logic
-      document.addEventListener(
-        'click',
-        (event) => {
-          if (
-            !detectClickOutside(event, this.root) &&
-            this.#state.status === 'open'
-          ) {
-            this.#state.status = 'closed'
-          }
-        },
-        {
-          signal: this.#controller.signal,
-        },
-      )
+    this.#trigger.addEventListener(
+      'click',
+      (event) => {
+        event.preventDefault()
+        this.toggleMenuStatus()
+      },
+      {
+        signal: this.#controller.signal,
+      },
+    )
 
-      return
-    }
+    document.addEventListener(
+      'focusin',
+      () => {
+        if (
+          !this.contains(document.activeElement) &&
+          this.#state.status === 'open'
+        ) {
+          this.#state.status = 'closed'
+        }
+      },
+      { signal: this.#controller.signal },
+    )
 
-    this.innerHTML = this.#initialMarkup
+    document.addEventListener(
+      'click',
+      (event) => {
+        if (
+          detectClickOutside(event, this.#root) &&
+          this.#state.status === 'open'
+        ) {
+          this.#state.status = 'closed'
+        }
+      },
+      {
+        signal: this.#controller.signal,
+      },
+    )
+
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape' && this.#state.status === 'open') {
+          this.#state.status = 'closed'
+          this.#trigger.focus()
+        }
+      },
+      {
+        signal: this.#controller.signal,
+      },
+    )
   }
 
-  synchronizeDOM() {
+  #synchronizeDOM() {
     // Proxy setter, postRender fire this function, which synchronizes element
     // attributes with state of element.
-    this.root.setAttribute('status', this.#state.status)
-    this.root.setAttribute('enabled', this.#state.enabled ? 'true' : 'false')
+    this.#root.setAttribute('status', this.#state.status)
+    this.#root.setAttribute('enabled', this.#state.enabled ? 'true' : 'false')
 
-    this.manageFocus()
+    // If panel is enabled, but closed, then make inert
+    this.#panel.inert = this.#state.enabled && this.#state.status !== 'open'
 
     switch (this.#state.status) {
       case 'closed':
-        this.trigger.setAttribute('aria-expanded', 'false')
-        this.trigger.setAttribute('aria-label', 'Open menu')
+        this.#trigger.setAttribute('aria-expanded', 'false')
+        this.#trigger.setAttribute('aria-label', 'Open menu')
         document.body.classList.remove('block-scroll')
         break
       case 'open':
-        this.trigger.setAttribute('aria-expanded', 'true')
-        this.trigger.setAttribute('aria-label', 'Close menu')
+        this.#trigger.setAttribute('aria-expanded', 'true')
+        this.#trigger.setAttribute('aria-label', 'Close menu')
         document.body.classList.add('block-scroll')
         break
     }
   }
 
-  manageFocus() {
-    const focusableElements = [...this.focusableElements]
-    // If NOT ENABLED, remove tabindex
-    if (!this.#state.enabled) {
-      this.focusableElements.forEach((element) =>
-        element.removeAttribute('tabindex'),
-      )
-      return
+  // **
+  // Public Methods
+  // **
+  connectedCallback() {
+    this.classList.add('js-enabled')
+
+    this.#controller = new AbortController()
+
+    if (this.#initialMarkup === undefined) {
+      this.#initialMarkup = this.innerHTML
     }
 
-    // Switch cases open/closed
-    switch (this.#state.status) {
-      case 'open':
-        focusableElements.forEach((element) =>
-          element.removeAttribute('tabindex'),
-        )
-        break
-      case 'closed':
-        focusableElements
-          .filter(
-            (element) =>
-              element.getAttribute('data-element') !== 'burger-menu-trigger',
-          )
-          .forEach((element) => element.setAttribute('tabindex', '-1'))
-        break
-    }
+    this.#mediaQueryListener = window.matchMedia(
+      `(max-width: ${this.breakpoint}px)`,
+    )
+
+    this.#render()
+    this.#updateEnabledState()
+
+    this.#mediaQueryListener.addEventListener(
+      'change',
+      this.#updateEnabledState,
+      {
+        signal: this.#controller.signal,
+      },
+    )
+  }
+
+  disconnectedCallback() {
+    this.#controller.abort()
+    this.classList.remove('js-enabled')
+    this.#state.status = 'closed'
+  }
+
+  toggleMenuStatus() {
+    if (!this.#state.enabled) return
+    this.#state.status = this.#state.status === 'closed' ? 'open' : 'closed'
   }
 }
 

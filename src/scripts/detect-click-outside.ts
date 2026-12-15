@@ -1,11 +1,12 @@
 /**
- * Returns a boolean indicating whether or not the target of a MouseEvent is a descendant of the given element
+ * Determines whether a mouse event occurred outside of a given element
  *
  *
- * @param  elem - HTML element we want to detect clicks outside of
- * @param  event - standard browser mouse event
- * @returns boolean that indicates whether event target is descendant
- * of the elem param
+ * @param  event - standard MouseEvent
+ * @param  elem - HTML element to detect clicks outside of
+ * @returns `true` if eventTarget is outside the given element; `false` if the
+ * eventTarget is a descendant of the given element
+ *
  */
 
 export default function detectClickOutside(
@@ -13,5 +14,5 @@ export default function detectClickOutside(
   elem: HTMLElement,
 ): boolean {
   const target = event.target as Node
-  return elem.contains(target)
+  return !elem.contains(target)
 }
