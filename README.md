@@ -471,7 +471,7 @@ done on this site. I have been learning a lot about progressive enhancement and
 accessibility. My primary concerns were:
 
 - Responsive: works fluidly across various viewport sizes.
-- Accessibile: provides an accessible experience for users who rely on
+- Accessible: provides an accessible experience for users who rely on
   assistive technologies.
 - Maintainable: This is a subjective goal, but I wanted something that was easy
   to reason about and make changes to.
@@ -506,7 +506,7 @@ close if a focus moves outside its boundaries. Care is taken to ensure that
 focus styling is applied to elements that receive focus.
 
 ```js
-// hamburger-menu.ts
+// burger-menu.ts
 
 // Note the aria-label and aria-hidden attributes indicating menu state and
 // interactivity
@@ -538,24 +538,24 @@ The menu is designed around the idea that if the user has scripting disabled,
 the custom element will not be registered and its interactive functionality
 will not be initialized. In this scenario, the burger menu would not function as
 designed, which necessitates a workable fallback. To serve as an indicator for
-a (un)successful initialization, the `hamburger-menu.ts` script adds a class
-attribute to the `<hamburger-menu>` element. Child elements can use this class
+a (un)successful initialization, the `burger-menu.ts` script adds a class
+attribute to the `<burger-menu>` element. Child elements can use this class
 as a selector to apply an "enhanced presentation".
 
 ```html
 <!-- Custom component successfully initialized -->
-<hamburger-menu class="js-enabled">
+<burger-menu class="js-enabled">
   <!-- Children -->
-</hamburger-menu>
+</burger-menu>
 
 <!-- Custom component not initialized -->
-<hamburger-menu>
+<burger-menu>
   <!-- Children -->
-</hamburger-menu>
+</burger-menu>
 ```
 
-In the event that the `hamburger-menu.ts` script does not load/execute, the
-custom `<hamburger-menu>` element will **not** have the `js-enabled` class appended
+In the event that the `burger-menu.ts` script does not load/execute, the
+custom `<burger-menu>` element will **not** have the `js-enabled` class appended
 to it. This provides a mechanism for styling the various menu components in a
 way that corresponds to the availability of the JavaScript that enhances the
 presentation of the menu.
@@ -571,13 +571,13 @@ enabling JavaScript should cause the menu to change appearance and behavior.
 #### Maintainability
 
 I tried to separate the responsibilities of the component(s) so that the
-`<hamburger-menu>` Web Component is responsible for JavaScript-driven
+`<burger-menu>` Web Component is responsible for JavaScript-driven
 interactivity of the menu, as well as establishing the state required for its
 enhanced presentation. CSS selectors of the component and its children can
 reference attributes that are modified by the script in response to user
 interactions.
 
-The `<hamburger-menu>` element wraps a generic unordered list of links, which
+The `<burger-menu>` element wraps a generic unordered list of links, which
 is a common HTML structure when building a list of navigation links. It
 provides a way for its children to adapt their presentation in the event that a
 user has JavaScript disabled or the component fails to initialize for some
@@ -586,13 +586,13 @@ HTML element in the component, which serves as an indicator that the JavaScript
 that powers the menu has successfully initialized. CSS selectors in the child
 elements can use this class to change their presentation accordingly.
 
-The styling for the custom `<hamburger-menu>` itself should live in the
-`hamburger-menu.css` file. This file contains the styling that animates the
+The styling for the custom `<burger-menu>` itself should live in the
+`burger-menu.css` file. This file contains the styling that animates the
 component and provides the general layout of the enhanced component. The
 styling herein is aimed at positioning the menu at the top of the viewport,
 and animating the menu's "open" and "closed" states.
 
-To visually represent the state of the `<hamburger-menu>`, CSS responds to the
+To visually represent the state of the `<burger-menu>`, CSS responds to the
 state created by the custom element. At the component level, state is
 represented as:
 
@@ -680,9 +680,9 @@ target the custom element's attributes:
 ```
 
 I created an Astro component called `<ResponsiveNavigation />` to bring
-together the Web Component `<hamburger-menu>` inside an Astro component. The
+together the Web Component `<burger-menu>` inside an Astro component. The
 Astro component imports the script and stylesheet that registers, defines, and
-styles the `<hamburger-menu>` component.
+styles the `<burger-menu>` component.
 
 The `<NavigationLinks />` Astro component sticks with Astro's styling
 conventions and implements component-scoped styling via the `<style>` tag. The
@@ -690,8 +690,8 @@ styles in this component apply to the `<ul>` that wraps the actual
 navigational elements of the main site navigation. It does not apply styling to
 the individual links it renders. Its responsibility is to style the container
 around the links themselves. It responds to the presence or absence of
-JavaScript by looking for a `js-emablled` class attached to an ancestor in the
-case that the `<hamburger-menu>` Web Component is successfully initialized.
+JavaScript by looking for a `js-enabled` class attached to an ancestor in the
+case that the `<burger-menu>` Web Component is successfully initialized.
 
 The `<NavigationLink />` component also adheres to Astro's component-scoped
 styling conventions. The styles for this component only apply to the individual
@@ -705,7 +705,7 @@ The general component structure looks something like this:
 ```
 ResponsiveNavigation (Astro)
 │
-└── hamburger-menu (Web Component)
+└── burger-menu (Web Component)
     │
     └── NavigationLinks (Astro)
         │
@@ -714,33 +714,33 @@ ResponsiveNavigation (Astro)
         └── NavigationLink (Astro)
 ```
 
-#### `data-breakpoint` Attribute of `<hamburger-menu>`
+#### `data-breakpoint` Attribute of `<burger-menu>`
 
-To control the display of the mobile-friendly hamburger menu, the
-`<hamburger-menu>` has a `data-breakpoint` attribute which is used to determine
+To control the display of the mobile-friendly burger menu, the
+`<burger-menu>` has a `data-breakpoint` attribute which is used to determine
 the viewport width at which the enhanced presentation of the menu is enabled/
 disabled. The `<ResponsiveNavigation />` component contains the type definition
 that documents the attribute and its intended use.
 
 The `data-breakpoint` attribute accepts a string value that represents the
 maximum viewport width (inclusive) at which the enhanced presentation of the
-menu is enabled. At viewport dimensions above this value, the hamburger menu is
+menu is enabled. At viewport dimensions above this value, the burger menu is
 disabled and a more traditional row of links is displayed.
 
 The `<ResponsiveNavigation />` component (which is responsible for rendering
-the `<hamburger-menu>`), supplies a default value to the `data-breakpoint`
+the `<burger-menu>`), supplies a default value to the `data-breakpoint`
 attribute is set to `'640'`, which corresponds to the Tailwind 3 `screens.sm`
 breakpoint. The enhanced presentation of the menu only occurs _under_ the
 viewport width indicated by the value of `data-breakpoint` (or will default to
 `640` pixels). The [full Tailwind 3 theme](https://github.com/tailwindlabs/tailwindcss/blob/v3/stubs/config.full.js) documents default values.
 
-In the `hamburger-menu.ts` script, a fallback value of `9999` is supplied by
+In the `burger-menu.ts` script, a fallback value of `9999` is supplied by
 the `breakpoint` getter, which makes the breakpoint value available to the
 component's logic where needed. This effectively enables the enhanced
 presentation of the menu in the event that there is an error retrieving the
 `data-breakpoint` attribute value in the script.
 
-The `hamburger-menu.ts` script uses the `data-breakpoint` attribute's value to
+The `burger-menu.ts` script uses the `data-breakpoint` attribute's value to
 control the `enabled` state of the component in relation to the viewport width.
 This is achieved by interpolating the value into a `max-width` media query and
 then passing the media query to `window.matchMedia()`. The `matchMedia()` method
@@ -750,10 +750,16 @@ check if the document matches the media query.
 The `MediaQueryList` object exposes an `addEventListener()` method that can be
 used to register a callback function for a `change` event. The component has a
 private method `#updateEnabledState` and a private field `#mediaQueryListener`
-that stores a `MediaQueryList` instance, and is intialized in
+that stores a `MediaQueryList` instance, and is initialized in
 `connectedCallback`.
 
-The `#updateEnabledState` method controls the `enabled` state based on the `#mediaQueryListener.matches` value. The `#updateEnabledState` method is invoked after the `#render` method defines the DOM structure of the component to perform the initial synchronization of the DOM with the component's internal state. Then, an event listener is attached to the `#mediaQueryListener` which will invoke the `#updateEnabledState` function whenever the status of the `#mediaQueryListener.matches` property changes:
+The `#updateEnabledState` method controls the `enabled` state based on the
+`#mediaQueryListener.matches` value. The `#updateEnabledState` method is
+invoked after the `#render` method defines the DOM structure of the component
+to perform the initial synchronization of the DOM with the component's internal
+state. Then, an event listener is attached to the `#mediaQueryListener` which
+will invoke the `#updateEnabledState` function whenever the status of the
+`#mediaQueryListener.matches` property changes:
 
 ```ts
 class BurgerMenu extends HTMLElement {

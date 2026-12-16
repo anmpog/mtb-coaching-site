@@ -1,11 +1,11 @@
 ---
-import '@assets/hamburger-menu.css';
+import '@assets/burger-menu.css';
 
 export interface Props {
   /**
    * A string value that determines at what screen width the responsive
    * navigation disappears. The string value is parsed to an integer by
-   * the `hamburger-menu.ts` script and checked against the max width
+   * the `burger-menu.ts` script and checked against the max width
    * of the <body> element. The value defaults to the Tailwind 3 small screen
    * breakpoint (640px). This value will function as a max-width media
    * query.
@@ -22,6 +22,6 @@ const { breakpoint = '640' } = Astro.props
 <burger-menu data-breakpoint={breakpoint}>
   <slot />
   <script>
-    import '@scripts/hamburger-menu';
+    import '@scripts/burger-menu';
   </script>
 </burger-menu>
