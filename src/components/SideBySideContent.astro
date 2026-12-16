@@ -25,10 +25,7 @@ const hasNonTextualContent = Astro.slots.has('non-textual-content')
 const HeadingTag = headingTag
 ---
 
-<div
-  class='flex h-full flex-col px-6 py-14 font-sans outline-2 outline-red-400'
-  id='side-by-side-text'
->
+<div class='font-sans flex h-full flex-col px-6 py-14' id='side-by-side-text'>
   <div class='flex h-full flex-col justify-center'>
     <div class='flow-content' id='text-content'>
       <HeadingTag class='text-left uppercase'>

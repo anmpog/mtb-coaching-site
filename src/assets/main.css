@@ -250,7 +250,7 @@
   margin-top: var(--flow-content-mt);
 }
 
-@media (max-width: theme(screens.md)) {
+@media (min-width: theme(screens.md)) {
   /* Utility classes to work alongside side-by-side component */
   #side-by-side[data-content-direction='image-content'] #side-by-side-text {
     align-items: flex-start;
