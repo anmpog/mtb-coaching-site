@@ -1,7 +1,7 @@
 ---
 import '@assets/main.css'
 import Footer from '@components/Footer.astro'
-import MainNavigation from '@components/Navigation/MainNavigation.astro'
+import MainNavigation from '@components/navigation/MainNavigation.astro'
 import siteData from '@data/site-data.json'
 import { Font } from 'astro:assets'
 
@@ -44,8 +44,7 @@ const { siteTitle = siteData.siteTitle, pageTitle } = Astro.props
     <footer id='footer'>
       <Footer />
     </footer>
-  </body>
-  <!-- <script>
+  </body><!-- <script>
     // Adds a class to the body so that layout can be modified for cases where
     // javascript is unavailable
     document.body.classList.add('js-enabled')
