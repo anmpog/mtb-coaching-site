@@ -484,7 +484,9 @@ functionality.
 
 I borrowed heavily/verbatim from the article I linked to above. The primary
 differences in my implementation involve adapting the Web Component to work
-alongside Astro's conventions.
+alongside Astro's conventions, as well as more explicit TypeScript typings, and
+slightly different behavior for enabling/disabling the component. Otherwise,
+the core implementation is largely the same as detailed by Andy.
 
 #### Accessibility
 
@@ -553,7 +555,7 @@ as a selector to apply an "enhanced presentation".
 ```
 
 In the event that the `hamburger-menu.ts` script does not load/execute, the
-custom `<hamburger-menu>` element will not have the `js-enabled` class appended
+custom `<hamburger-menu>` element will **not** have the `js-enabled` class appended
 to it. This provides a mechanism for styling the various menu components in a
 way that corresponds to the availability of the JavaScript that enhances the
 presentation of the menu.
@@ -605,6 +607,12 @@ represented as:
 {
   status: 'open',
   enabled: true,
+}
+
+// Enabled, closed
+{
+  status: 'closed',
+  enabled: false
 }
 ```
 
@@ -672,13 +680,12 @@ target the custom element's attributes:
 ```
 
 I created an Astro component called `<ResponsiveNavigation />` to bring
-together the Web Component `<hamburger-menu>` and the Astro conventions used
-throughout the rest of the project. This component imports the script
-and stylesheet that registers, defines, and styles the `<hamburger-menu>`
-component.
+together the Web Component `<hamburger-menu>` inside an Astro component. The
+Astro component imports the script and stylesheet that registers, defines, and
+styles the `<hamburger-menu>` component.
 
 The `<NavigationLinks />` Astro component sticks with Astro's styling
-conventions and relies on component-scoped styling via the `<style>` tag. The
+conventions and implements component-scoped styling via the `<style>` tag. The
 styles in this component apply to the `<ul>` that wraps the actual
 navigational elements of the main site navigation. It does not apply styling to
 the individual links it renders. Its responsibility is to style the container
@@ -723,7 +730,9 @@ disabled and a more traditional row of links is displayed.
 The `<ResponsiveNavigation />` component (which is responsible for rendering
 the `<hamburger-menu>`), supplies a default value to the `data-breakpoint`
 attribute is set to `'640'`, which corresponds to the Tailwind 3 `screens.sm`
-breakpoint. The [full Tailwind 3 theme](https://github.com/tailwindlabs/tailwindcss/blob/v3/stubs/config.full.js) documents default values.
+breakpoint. The enhanced presentation of the menu only occurs _under_ the
+viewport width indicated by the value of `data-breakpoint` (or will default to
+`640` pixels). The [full Tailwind 3 theme](https://github.com/tailwindlabs/tailwindcss/blob/v3/stubs/config.full.js) documents default values.
 
 In the `hamburger-menu.ts` script, a fallback value of `9999` is supplied by
 the `breakpoint` getter, which makes the breakpoint value available to the
@@ -739,11 +748,40 @@ returns a `MediaQueryList` object, whose `.matches` property can be used to
 check if the document matches the media query.
 
 The `MediaQueryList` object exposes an `addEventListener()` method that can be
-used to register a callback function for a `change` event. When the component
-is mounted to the DOM, the callback function is invoked to set the initial
-`enabled` state based on whether the document matches the aforementioned media
-query. The same callback function is passed to the `addEventListener()` to
-update the `enabled` state in response to changes in viewport dimension that
-change the `MediaQueryList.matches` property. Additionally, if the viewport
-dimension changes and no longer matches the media query while the menu is open,
-the callback function will change the `status` of the component to `closed`.
+used to register a callback function for a `change` event. The component has a
+private method `#updateEnabledState` and a private field `#mediaQueryListener`
+that stores a `MediaQueryList` instance, and is intialized in
+`connectedCallback`.
+
+The `#updateEnabledState` method controls the `enabled` state based on the `#mediaQueryListener.matches` value. The `#updateEnabledState` method is invoked after the `#render` method defines the DOM structure of the component to perform the initial synchronization of the DOM with the component's internal state. Then, an event listener is attached to the `#mediaQueryListener` which will invoke the `#updateEnabledState` function whenever the status of the `#mediaQueryListener.matches` property changes:
+
+```ts
+class BurgerMenu extends HTMLElement {
+  // ...
+  #updateEnabledState = () => {
+    this.#state.enabled = this.#mediaQueryListener.matches
+  }
+
+  // ...
+  connectedCallback() {
+    //..
+    this.#mediaQueryListener = window.matchMedia(
+      `(max-width: ${this.breakpoint}px)`,
+    )
+
+    this.#render()
+
+    // **INITIAL STATE/DOM SYNCHRONIZATION**
+    this.#updateEnabledState()
+
+    this.#mediaQueryListener.addEventListener(
+      'change',
+      this.#updateEnabledState,
+      {
+        signal: this.#controller.signal,
+      },
+    )
+    // ...
+  }
+}
+```
